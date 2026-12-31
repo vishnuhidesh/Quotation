@@ -1,0 +1,111 @@
+{% extends "quotations/base.html" %}
+{% load quotation_extras %}
+{% block title %}{{ quotation.recipient_name }} – Business Quotation{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <a href="{% url 'quotation_list' %}">Quotations</a>
+      <span>/</span>
+      <span>{{ quotation.recipient_name }}</span>
+    </div>
+    <h1 class="page-title">{{ quotation.recipient_name }}</h1>
+    <p class="page-subtitle">
+      Dated {{ quotation.date|date:"d M Y" }}
+      {% if quotation.reference %} &middot; Ref: <strong>{{ quotation.reference }}</strong>{% endif %}
+    </p>
+  </div>
+  <div class="actions-inline detail-actions">
+    <a class="btn detail-action-primary" href="{% url 'quotation_pdf' quotation.pk %}?download=1">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download PDF
+    </a>
+    <a class="btn secondary" href="{% url 'quotation_update' quotation.pk %}">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      Edit
+    </a>
+    <form method="post" action="{% url 'quotation_duplicate' quotation.pk %}">
+      {% csrf_token %}
+      <button class="btn secondary" type="submit">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Duplicate
+      </button>
+    </form>
+    <a class="btn danger-outline detail-action-danger" href="{% url 'quotation_delete' quotation.pk %}">Delete</a>
+  </div>
+</div>
+
+<div class="studio-grid">
+  <aside class="sticky-panel">
+    <div class="card">
+      <div class="summary-total-box summary-total-box-hero">
+        <div class="summary-total-label">Total Quotation Amount</div>
+        <div class="summary-total-amount tabular">&#8377;{{ quotation.total|inr }}</div>
+        <div class="summary-words">{{ quotation.total|inr_words }}</div>
+      </div>
+
+      <div class="inspector-block">
+        <div class="inspector-label">Addressed To</div>
+        <div style="font-weight:600;color:var(--ink)">{{ quotation.recipient_name }}</div>
+        {% for line in quotation.address_lines %}
+        <div style="font-size:.86rem;color:var(--ink-2)">{{ line }}</div>
+        {% endfor %}
+      </div>
+
+      {% if quotation.cost_items.all %}
+      <div class="inspector-block">
+        <div class="inspector-label">Cost Breakdown</div>
+        <ul class="summary-list">
+          {% for c in quotation.cost_items.all %}
+          <li>
+            <span>{{ forloop.counter }}. {{ c.description }}</span>
+            <strong class="tabular">&#8377;{{ c.amount|inr }}</strong>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if quotation.materials.all %}
+      <div class="inspector-block">
+        <div class="inspector-label">Materials ({{ quotation.materials.all|length }})</div>
+        <ul class="mini-bullets">
+          {% for m in quotation.materials.all %}
+          <li>{{ m.name }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if quotation.scope_of_work %}
+      <div class="inspector-block">
+        <div class="inspector-label">Scope of Work</div>
+        <div style="font-size:.84rem;color:var(--ink-2);white-space:pre-line">{{ quotation.scope_of_work }}</div>
+      </div>
+      {% endif %}
+
+      <div class="inspector-block" style="padding-top:12px;border-top:1px solid var(--line)">
+        <div class="summary-kv"><span>Date</span><strong>{{ quotation.date|date:"d/m/Y" }}</strong></div>
+        <div class="summary-kv"><span>Last updated</span><strong>{{ quotation.updated_at|date:"d M Y, H:i" }}</strong></div>
+      </div>
+    </div>
+  </aside>
+
+  <section class="pdf-frame-shell">
+    <div class="pdf-frame-bar">
+      <div class="pdf-bar-left">
+        <span class="pdf-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="pdf-filename" title="{{ pdf_filename }}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span class="pdf-filename-text">{{ pdf_filename }}</span>
+        </span>
+      </div>
+      <a class="pdf-open-link" href="{% url 'quotation_pdf' quotation.pk %}" target="_blank" rel="noopener">Open PDF &nearr;</a>
+    </div>
+    <iframe class="preview" src="{% url 'quotation_pdf' quotation.pk %}" title="Quotation PDF preview"></iframe>
+    <div class="mobile-pdf-hint">
+      On phones, tap <strong>Open PDF</strong> above or <strong>Download PDF</strong> for full multi-page zoom.
+    </div>
+  </section>
+</div>
+{% endblock %}

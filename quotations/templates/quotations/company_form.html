@@ -1,0 +1,157 @@
+{% extends "quotations/base.html" %}
+{% block title %}Letterhead Settings – Business Quotation{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <a href="{% url 'quotation_list' %}">Quotations</a>
+      <span>/</span>
+      <span>Letterhead</span>
+    </div>
+    <h1 class="page-title">Letterhead Settings</h1>
+    <p class="page-subtitle">Customize your business header, contact details, corner tab, and PDF signature block.</p>
+  </div>
+</div>
+
+<div class="workspace-grid">
+  <form method="post" class="card" id="letterhead-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="errorlist nonfield">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="card-head">
+      <div class="card-title-wrap">
+        <span class="step-badge">1</span>
+        <h2 class="card-title">Brand Identity</h2>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+        {{ form.name }}
+        {{ form.name.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.tab_label.id_for_label }}">{{ form.tab_label.label }}</label>
+        {{ form.tab_label }}
+        {% if form.tab_label.help_text %}<div class="help">{{ form.tab_label.help_text }}</div>{% endif %}
+        {{ form.tab_label.errors }}
+      </div>
+    </div>
+    <div class="field">
+      <label for="{{ form.tagline.id_for_label }}">{{ form.tagline.label }}</label>
+      {{ form.tagline }}
+      {{ form.tagline.errors }}
+    </div>
+
+    <div class="card-head" style="margin-top:22px">
+      <div class="card-title-wrap">
+        <span class="step-badge">2</span>
+        <h2 class="card-title">Contact &amp; Signature</h2>
+      </div>
+    </div>
+    <div class="field">
+      <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+      {{ form.address }}
+      {{ form.address.errors }}
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+        {{ form.phone }}
+        {{ form.phone.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+        {{ form.email }}
+        {{ form.email.errors }}
+      </div>
+    </div>
+    <div class="field">
+      <label for="{{ form.signoff_business.id_for_label }}">{{ form.signoff_business.label }}</label>
+      {{ form.signoff_business }}
+      {{ form.signoff_business.errors }}
+    </div>
+
+    <div class="actions-inline" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">
+      <button class="btn lg" type="submit">Save letterhead</button>
+      <a class="btn secondary" href="{% url 'quotation_list' %}">Cancel</a>
+    </div>
+  </form>
+
+  <aside class="sticky-panel">
+    <div style="font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">
+      Live PDF Header Preview
+    </div>
+    <div class="letterhead-sheet">
+      <div class="lh-topband">
+        <div class="lh-tab" id="pv-tab"></div>
+        <div class="lh-title">BUSINESS<br>QUOTATION</div>
+      </div>
+      <div class="lh-body">
+        <div class="lh-company" id="pv-name"></div>
+        <div class="lh-tagline" id="pv-tagline"></div>
+        <div class="lh-contact" id="pv-contact"></div>
+        <div class="lh-rule"></div>
+        <div class="lh-placeholder-lines">
+          <div class="lh-line" style="width:32%;background:var(--bg);border-left:2.5px solid var(--warm-gold);border-radius:0 3px 3px 0"></div>
+          <div class="lh-line" style="width:52%;height:26px;background:var(--bg);border-left:3px solid var(--accent);border-radius:0 4px 4px 0"></div>
+          <div class="lh-line" style="width:94%"></div>
+          <div class="lh-line" style="width:82%"></div>
+        </div>
+        <div class="lh-signoff">
+          <div>Yours Faithfully,</div>
+          <strong id="pv-sign-name"></strong>
+          <div id="pv-sign-biz"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const fName = document.getElementById("{{ form.name.id_for_label }}");
+    const fTagline = document.getElementById("{{ form.tagline.id_for_label }}");
+    const fAddress = document.getElementById("{{ form.address.id_for_label }}");
+    const fPhone = document.getElementById("{{ form.phone.id_for_label }}");
+    const fEmail = document.getElementById("{{ form.email.id_for_label }}");
+    const fTab = document.getElementById("{{ form.tab_label.id_for_label }}");
+    const fSign = document.getElementById("{{ form.signoff_business.id_for_label }}");
+
+    const pvTab = document.getElementById("pv-tab");
+    const pvName = document.getElementById("pv-name");
+    const pvTagline = document.getElementById("pv-tagline");
+    const pvContact = document.getElementById("pv-contact");
+    const pvSignName = document.getElementById("pv-sign-name");
+    const pvSignBiz = document.getElementById("pv-sign-biz");
+
+    function updatePreview() {
+      const name = (fName && fName.value.trim()) || "Company Name";
+      const tab = fTab ? fTab.value.trim() : "";
+      const tagline = fTagline ? fTagline.value.trim() : "";
+      const contactParts = [fAddress, fPhone, fEmail]
+        .map((el) => (el ? el.value.trim() : ""))
+        .filter(Boolean);
+
+      pvName.textContent = name;
+      pvSignName.textContent = name;
+      pvTagline.textContent = tagline;
+      pvTagline.style.display = tagline ? "block" : "none";
+      pvContact.textContent = contactParts.join("  |  ");
+      pvContact.style.display = contactParts.length ? "block" : "none";
+      pvTab.textContent = tab;
+      pvTab.style.display = tab ? "block" : "none";
+      const signBiz = fSign ? fSign.value.trim() : "";
+      pvSignBiz.textContent = signBiz;
+      pvSignBiz.style.display = signBiz ? "block" : "none";
+    }
+
+    document.getElementById("letterhead-form").addEventListener("input", updatePreview);
+    updatePreview();
+  })();
+</script>
+{% endblock %}

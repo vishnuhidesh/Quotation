@@ -1,0 +1,82 @@
+{% extends "quotations/base.html" %}
+{% block title %}Log in – Business Quotation{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-aside">
+      <div>
+        <span class="auth-aside-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Quotation Workspace
+        </span>
+        <h2>Craft polished, ready-to-send quotations in minutes.</h2>
+        <p>Manage client proposals, itemised cost breakdowns, and custom slate-navy letterhead PDFs in one place.</p>
+      </div>
+      <ul class="auth-features">
+        <li>
+          <span class="auth-check" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          Automatic Indian Rupee (&#8377;) grouping &amp; words
+        </li>
+        <li>
+          <span class="auth-check" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          One-click duplicate for repeat clients
+        </li>
+        <li>
+          <span class="auth-check" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          Multi-page PDF preview &amp; download
+        </li>
+      </ul>
+    </div>
+
+    <div class="auth-form-pane">
+      <h1>Welcome back</h1>
+      <p class="sub">Sign in to access your quotations and letterhead settings.</p>
+      <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="errorlist nonfield">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="field">
+          <label for="{{ form.username.id_for_label }}">Username</label>
+          {{ form.username }}
+          {{ form.username.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.password.id_for_label }}">Password</label>
+          <div class="input-prefix-wrap" style="display:block;position:relative">
+            {{ form.password }}
+            <button type="button" class="input-suffix-btn" id="toggle-pw" aria-label="Show password" title="Show/hide password" style="top:50%;transform:translateY(-50%)">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          {{ form.password.errors }}
+        </div>
+        <button class="btn lg full" type="submit" style="margin-top:6px">Sign in</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const pw = document.getElementById("{{ form.password.id_for_label }}");
+    const btn = document.getElementById("toggle-pw");
+    if (pw && btn) {
+      pw.style.paddingLeft = "12px";
+      pw.style.paddingRight = "38px";
+      btn.addEventListener("click", () => {
+        const show = pw.type === "password";
+        pw.type = show ? "text" : "password";
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      });
+    }
+  })();
+</script>
+{% endblock %}

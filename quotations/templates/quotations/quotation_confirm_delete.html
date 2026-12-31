@@ -1,0 +1,24 @@
+{% extends "quotations/base.html" %}
+{% load quotation_extras %}
+{% block title %}Delete Quotation – Business Quotation{% endblock %}
+{% block content %}
+<div class="confirm-wrap">
+  <div class="card confirm-card">
+    <div class="danger-badge" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+    </div>
+    <h1 class="page-title" style="font-size:1.3rem;margin-bottom:8px">Delete this quotation?</h1>
+    <p style="margin:0 0 16px;color:var(--ink-2)">
+      This will permanently remove the quotation for <strong>{{ quotation.recipient_name }}</strong>
+      dated <strong>{{ quotation.date|date:"d M Y" }}</strong>
+      (Total: <strong class="tabular">&#8377;{{ quotation.total|inr }}</strong>).
+      This action cannot be undone.
+    </p>
+    <form method="post" class="actions-inline">
+      {% csrf_token %}
+      <button class="btn danger" type="submit">Yes, permanently delete</button>
+      <a class="btn secondary" href="{{ quotation.get_absolute_url }}">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

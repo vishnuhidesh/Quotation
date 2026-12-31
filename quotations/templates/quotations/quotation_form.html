@@ -1,0 +1,421 @@
+{% extends "quotations/base.html" %}
+{% block title %}{{ title }} – Business Quotation{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <a href="{% url 'quotation_list' %}">Quotations</a>
+      {% if quotation %}
+      <span>/</span>
+      <a href="{{ quotation.get_absolute_url }}">{{ quotation.recipient_name }}</a>
+      {% endif %}
+      <span>/</span>
+      <span>{% if quotation %}Edit{% else %}New{% endif %}</span>
+    </div>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">Fill in client details, materials, and cost lines. Totals and Indian Rupee wording update live.</p>
+  </div>
+</div>
+
+<form method="post" id="quotation-form">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="errorlist nonfield">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <div class="workspace-grid">
+    <div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <span class="step-badge">1</span>
+            <h2 class="card-title">Client &amp; Document Info</h2>
+          </div>
+          <span class="card-hint">Appears in the recipient box</span>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="{{ form.date.id_for_label }}">Date</label>
+            {{ form.date }}
+            {{ form.date.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.reference.id_for_label }}">Reference no. <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+            {{ form.reference }}
+            {{ form.reference.errors }}
+          </div>
+        </div>
+        <div class="field">
+          <label for="{{ form.recipient_name.id_for_label }}">Quotation to</label>
+          {{ form.recipient_name }}
+          {{ form.recipient_name.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.recipient_address.id_for_label }}">Address</label>
+          {{ form.recipient_address }}
+          <div class="help">{{ form.recipient_address.help_text }}</div>
+          {{ form.recipient_address.errors }}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <span class="step-badge">2</span>
+            <h2 class="card-title">Letter &amp; Scope of Work</h2>
+          </div>
+          <button type="button" class="btn sm ghost" id="reset-intro-btn" title="Restore default opening line">Reset opening line</button>
+        </div>
+        <div class="field">
+          <label for="{{ form.intro.id_for_label }}">Opening line</label>
+          {{ form.intro }}
+          {{ form.intro.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.scope_of_work.id_for_label }}">Scope of work</label>
+          {{ form.scope_of_work }}
+          {{ form.scope_of_work.errors }}
+        </div>
+      </div>
+
+      <div class="card" id="materials-box">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <span class="step-badge">3</span>
+            <h2 class="card-title">Materials Required</h2>
+          </div>
+          <span class="card-hint" id="materials-count-badge">0 items</span>
+        </div>
+        {{ materials.management_form }}
+        {% if materials.non_form_errors %}<div class="errorlist nonfield">{{ materials.non_form_errors }}</div>{% endif %}
+        <div class="formset-header mat">
+          <span>#</span>
+          <span>Material specification</span>
+          <span></span>
+        </div>
+        <div class="rows">
+          {% for f in materials %}
+          <div class="row mat{% if f.DELETE.value and not f.errors %} hidden{% endif %}">
+            <span class="row-num">{{ forloop.counter }}</span>
+            {{ f.id }}{{ f.name }}
+            <span class="hidden">{{ f.DELETE }}</span>
+            <button type="button" class="x" title="Remove material" data-remove aria-label="Remove material">&times;</button>
+            {% if f.name.errors %}<div class="errorlist row-error">{{ f.name.errors }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <template>
+          <div class="row mat">
+            <span class="row-num"></span>
+            {{ materials.empty_form.id }}{{ materials.empty_form.name }}
+            <span class="hidden">{{ materials.empty_form.DELETE }}</span>
+            <button type="button" class="x" title="Remove material" data-remove aria-label="Remove material">&times;</button>
+          </div>
+        </template>
+        <button type="button" class="btn sm secondary" data-add>+ Add material</button>
+      </div>
+
+      <div class="card" id="costs-box">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <span class="step-badge">4</span>
+            <h2 class="card-title">Cost Details</h2>
+          </div>
+          <span class="card-hint" id="costs-count-badge">0 lines</span>
+        </div>
+        {{ costs.management_form }}
+        {% if costs.non_form_errors %}<div class="errorlist nonfield">{{ costs.non_form_errors }}</div>{% endif %}
+        <div class="formset-header cost">
+          <span>#</span>
+          <span>Description</span>
+          <span>Amount (&#8377;)</span>
+          <span></span>
+        </div>
+        <div class="rows">
+          {% for f in costs %}
+          <div class="row cost{% if f.DELETE.value and not f.errors %} hidden{% endif %}">
+            <span class="row-num">{{ forloop.counter }}</span>
+            {{ f.id }}{{ f.description }}
+            <div class="input-prefix-wrap">
+              <span class="input-prefix">&#8377;</span>
+              {{ f.amount }}
+            </div>
+            <span class="hidden">{{ f.DELETE }}</span>
+            <button type="button" class="x" title="Remove cost line" data-remove aria-label="Remove cost line">&times;</button>
+            {% if f.description.errors or f.amount.errors %}<div class="errorlist row-error">{{ f.description.errors }}{{ f.amount.errors }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <template>
+          <div class="row cost">
+            <span class="row-num"></span>
+            {{ costs.empty_form.id }}{{ costs.empty_form.description }}
+            <div class="input-prefix-wrap">
+              <span class="input-prefix">&#8377;</span>
+              {{ costs.empty_form.amount }}
+            </div>
+            <span class="hidden">{{ costs.empty_form.DELETE }}</span>
+            <button type="button" class="x" title="Remove cost line" data-remove aria-label="Remove cost line">&times;</button>
+          </div>
+        </template>
+        <button type="button" class="btn sm secondary" data-add>+ Add cost line</button>
+        <p class="help">Totals and Indian Rupee wording are computed automatically. With two or more cost lines, a &ldquo;Total Quotation Amount&rdquo; highlight bar is added to the PDF.</p>
+      </div>
+    </div>
+
+    <aside class="sticky-panel">
+      <div class="card">
+        <div class="card-head" style="margin-bottom:14px">
+          <h2 class="card-title">Live Summary</h2>
+          <span class="pill mint" id="live-total-bar-badge">PDF preview</span>
+        </div>
+
+        <div class="summary-total-box summary-total-box-hero">
+          <div class="summary-total-label">Estimated Total</div>
+          <div class="summary-total-amount tabular" id="live-total-amount">&#8377;0</div>
+          <div class="summary-words" id="live-total-words">Rupees Zero Only</div>
+        </div>
+
+        <div class="summary-kv"><span>Client</span><strong id="live-client">&mdash;</strong></div>
+        <div class="summary-kv"><span>Date</span><strong id="live-date" class="tabular">&mdash;</strong></div>
+        <div class="summary-kv"><span>Materials</span><strong id="live-materials">0 items</strong></div>
+
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+          <div class="inspector-label">Cost Breakdown</div>
+          <ul class="summary-list" id="live-cost-list">
+            <li style="color:var(--muted)">Add a cost line to preview breakdown.</li>
+          </ul>
+        </div>
+
+        <div class="sidebar-actions">
+          <button class="btn lg full" type="submit">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save &amp; preview PDF
+          </button>
+          <a class="btn secondary full" href="{% if quotation %}{{ quotation.get_absolute_url }}{% else %}{% url 'quotation_list' %}{% endif %}">Cancel</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+      "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+    const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+    function below100(n) {
+      if (n < 20) return ONES[n];
+      const tens = Math.floor(n / 10);
+      const ones = n % 10;
+      return TENS[tens] + (ones ? "-" + ONES[ones] : "");
+    }
+
+    function below1000(n) {
+      const hundreds = Math.floor(n / 100);
+      const rest = n % 100;
+      const parts = [];
+      if (hundreds) parts.push(ONES[hundreds] + " Hundred");
+      if (rest) {
+        if (hundreds) parts.push("and");
+        parts.push(below100(rest));
+      }
+      return parts.join(" ");
+    }
+
+    function numberToWords(n) {
+      n = Math.floor(n);
+      if (n === 0) return "Zero";
+      const crore = Math.floor(n / 10000000);
+      n %= 10000000;
+      const lakh = Math.floor(n / 100000);
+      n %= 100000;
+      const thousand = Math.floor(n / 1000);
+      n %= 1000;
+      const parts = [];
+      if (crore) parts.push(numberToWords(crore) + " " + (crore > 1 ? "Crores" : "Crore"));
+      if (lakh) parts.push(below100(lakh) + " " + (lakh > 1 ? "Lakhs" : "Lakh"));
+      if (thousand) parts.push(below100(thousand) + " Thousand");
+      if (n) {
+        if (parts.length && n < 100) parts.push("and");
+        parts.push(below1000(n));
+      }
+      return parts.join(" ");
+    }
+
+    function toPaiseHalfUp(raw) {
+      const str = String(raw == null ? "" : raw).trim();
+      if (!str) return 0;
+      const num = Number(str);
+      if (!Number.isFinite(num)) return 0;
+      const neg = str.startsWith("-") || num < 0;
+      const absMatch = str.replace(/^-/, "").match(/^(\d*)(?:\.(\d*))?$/);
+      let paise;
+      if (absMatch) {
+        const whole = absMatch[1] ? parseInt(absMatch[1], 10) : 0;
+        const frac = absMatch[2] || "";
+        const two = (frac + "00").slice(0, 2);
+        const third = frac.length > 2 ? parseInt(frac[2], 10) : 0;
+        paise = whole * 100 + parseInt(two, 10) + (third >= 5 ? 1 : 0);
+      } else {
+        paise = Math.round(Math.abs(num) * 100);
+      }
+      if (!paise) return 0;
+      return neg ? -paise : paise;
+    }
+
+    function splitAmount(totalPaise) {
+      const negative = totalPaise < 0;
+      const absPaise = Math.abs(totalPaise);
+      return { negative, rupees: Math.floor(absPaise / 100), paise: absPaise % 100 };
+    }
+
+    function formatInr(totalPaise) {
+      const { negative, rupees, paise } = splitAmount(totalPaise);
+      let s = String(rupees);
+      if (s.length > 3) {
+        let head = s.slice(0, -3);
+        const tail = s.slice(-3);
+        const groups = [];
+        while (head.length > 2) {
+          groups.unshift(head.slice(-2));
+          head = head.slice(0, -2);
+        }
+        if (head) groups.unshift(head);
+        s = groups.concat([tail]).join(",");
+      }
+      const formatted = paise ? s + "." + String(paise).padStart(2, "0") : s;
+      return negative && (rupees || paise) ? "-" + formatted : formatted;
+    }
+
+    function amountInWords(totalPaise) {
+      const { negative, rupees, paise } = splitAmount(totalPaise);
+      const prefix = negative && (rupees || paise) ? "Minus Rupees " : "Rupees ";
+      let words = prefix + numberToWords(rupees);
+      if (paise) words += " and " + below100(paise) + " Paise";
+      return words + " Only";
+    }
+
+    function renumber(box) {
+      const visible = Array.from(box.querySelectorAll(".rows .row:not(.hidden)"));
+      visible.forEach((row, idx) => {
+        const badge = row.querySelector(".row-num");
+        if (badge) badge.textContent = idx + 1;
+      });
+    }
+
+    function wire(boxId, prefix) {
+      const box = document.getElementById(boxId);
+      const rows = box.querySelector(".rows");
+      const total = box.querySelector('input[name="' + prefix + '-TOTAL_FORMS"]');
+      const tpl = box.querySelector("template");
+
+      box.querySelector("[data-add]").addEventListener("click", () => {
+        const idx = parseInt(total.value, 10);
+        const html = tpl.innerHTML.replace(/__prefix__/g, idx);
+        rows.insertAdjacentHTML("beforeend", html);
+        total.value = idx + 1;
+        renumber(box);
+        const newRow = rows.lastElementChild;
+        const firstInput = newRow && newRow.querySelector("input[type=text], input[type=number]");
+        if (firstInput) firstInput.focus();
+        updateLiveSummary();
+      });
+
+      box.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-remove]");
+        if (!btn) return;
+        const row = btn.closest(".row");
+        const del = row.querySelector('input[type=checkbox][name$="-DELETE"]');
+        if (del) del.checked = true;
+        row.classList.add("hidden");
+        renumber(box);
+        updateLiveSummary();
+      });
+
+      renumber(box);
+    }
+
+    const clientInput = document.getElementById("{{ form.recipient_name.id_for_label }}");
+    const dateInput = document.getElementById("{{ form.date.id_for_label }}");
+    const introInput = document.getElementById("{{ form.intro.id_for_label }}");
+    const resetIntroBtn = document.getElementById("reset-intro-btn");
+    const defaultIntro = "{{ default_intro|escapejs }}";
+
+    if (resetIntroBtn && introInput) {
+      resetIntroBtn.addEventListener("click", () => {
+        introInput.value = defaultIntro;
+        introInput.focus();
+      });
+    }
+
+    function updateLiveSummary() {
+      const matRows = Array.from(document.querySelectorAll("#materials-box .rows .row:not(.hidden)"));
+      const matCount = matRows.filter((r) => {
+        const inp = r.querySelector('input[type="text"]');
+        return inp && inp.value.trim().length > 0;
+      }).length;
+
+      document.getElementById("materials-count-badge").textContent = matCount + (matCount === 1 ? " item" : " items");
+      document.getElementById("live-materials").textContent = matCount + (matCount === 1 ? " item" : " items");
+
+      const costRows = Array.from(document.querySelectorAll("#costs-box .rows .row:not(.hidden)"));
+      const costItems = [];
+      let grandTotalPaise = 0;
+
+      costRows.forEach((row) => {
+        const descInp = row.querySelector('input[name$="-description"]');
+        const amtInp = row.querySelector('input[name$="-amount"]');
+        const desc = descInp ? descInp.value.trim() : "";
+        const amtPaise = amtInp ? toPaiseHalfUp(amtInp.value) : 0;
+        if (desc || (amtInp && amtInp.value !== "")) {
+          costItems.push({ desc: desc || "Untitled line", amtPaise });
+          grandTotalPaise += amtPaise;
+        }
+      });
+
+      document.getElementById("costs-count-badge").textContent = costItems.length + (costItems.length === 1 ? " line" : " lines");
+      document.getElementById("live-total-amount").textContent = "\u20B9" + formatInr(grandTotalPaise);
+      document.getElementById("live-total-words").textContent = amountInWords(grandTotalPaise);
+
+      const barBadge = document.getElementById("live-total-bar-badge");
+      barBadge.textContent = costItems.length > 1 ? "Total bar included" : "Single line";
+
+      const listEl = document.getElementById("live-cost-list");
+      if (!costItems.length) {
+        listEl.innerHTML = '<li style="color:var(--muted)">Add a cost line to preview breakdown.</li>';
+      } else {
+        listEl.innerHTML = "";
+        costItems.forEach((item, idx) => {
+          const li = document.createElement("li");
+          const left = document.createElement("span");
+          left.textContent = (idx + 1) + ". " + item.desc;
+          const right = document.createElement("strong");
+          right.className = "tabular";
+          right.textContent = "\u20B9" + formatInr(item.amtPaise);
+          if (item.amtPaise < 0) right.style.color = "var(--danger)";
+          li.appendChild(left);
+          li.appendChild(right);
+          listEl.appendChild(li);
+        });
+      }
+
+      document.getElementById("live-client").textContent = (clientInput && clientInput.value.trim()) || "\u2014";
+      if (dateInput && dateInput.value) {
+        const parts = dateInput.value.split("-");
+        document.getElementById("live-date").textContent = parts.length === 3 ? (parts[2] + "/" + parts[1] + "/" + parts[0]) : dateInput.value;
+      } else {
+        document.getElementById("live-date").textContent = "\u2014";
+      }
+    }
+
+    wire("materials-box", "materials");
+    wire("costs-box", "costs");
+    document.getElementById("quotation-form").addEventListener("input", updateLiveSummary);
+    updateLiveSummary();
+  })();
+</script>
+{% endblock %}

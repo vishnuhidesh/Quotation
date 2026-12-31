@@ -1,0 +1,186 @@
+{% extends "quotations/base.html" %}
+{% load quotation_extras %}
+{% block title %}Quotations – Business Quotation{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Proposal Workspace</div>
+    <h1 class="page-title">Quotations</h1>
+    <p class="page-subtitle">Create, preview, duplicate, and export client quotations as branded PDFs.</p>
+  </div>
+  <a class="btn lg" href="{% url 'quotation_create' %}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    New quotation
+  </a>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">{% if q %}Matching Quotations{% else %}Total Quotations{% endif %}</div>
+      <div class="kpi-value tabular">{{ total_count }}</div>
+    </div>
+  </div>
+  <div class="kpi-card kpi-card-wide kpi-card-hero">
+    <div class="kpi-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3a4 4 0 0 0 0-8"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Total Quoted Value</div>
+      <div class="kpi-value tabular">&#8377;{{ total_value|inr }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Latest Quotation</div>
+      <div class="kpi-value">{% if latest_date %}{{ latest_date|date:"d M Y" }}{% else %}&mdash;{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <form method="get" class="search-form">
+    <div class="search-input-wrap">
+      <span class="search-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </span>
+      <input type="text" name="q" value="{{ q }}" placeholder="Search client, address, or reference...">
+      {% if q %}
+      <a class="search-clear" href="{% url 'quotation_list' %}{% if sort and sort != 'newest' %}?sort={{ sort }}{% endif %}" title="Clear search" aria-label="Clear search">&times;</a>
+      {% endif %}
+    </div>
+    <select name="sort" class="sort-select" aria-label="Sort quotations" onchange="this.form.submit()">
+      <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest first</option>
+      <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+      <option value="highest" {% if sort == 'highest' %}selected{% endif %}>Highest amount</option>
+      <option value="client" {% if sort == 'client' %}selected{% endif %}>Client A&ndash;Z</option>
+    </select>
+    <button class="btn secondary" type="submit">Apply</button>
+  </form>
+  {% if q %}
+  <span class="pill mint">Filtered: &ldquo;{{ q }}&rdquo;</span>
+  {% endif %}
+</div>
+
+{% if quotations %}
+<div class="table-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Client &amp; Address</th>
+        <th>Reference</th>
+        <th>Items</th>
+        <th class="num">Total (&#8377;)</th>
+        <th class="num">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in quotations %}
+      <tr>
+        <td class="tabular" style="white-space:nowrap;color:var(--ink-2)">
+          <div style="font-weight:600;color:var(--ink)">{{ item.date|date:"d M Y" }}</div>
+          <div style="font-size:.75rem;color:var(--muted)">{{ item.date|date:"d/m/Y" }}</div>
+        </td>
+        <td>
+          <div class="client-row">
+            <span class="client-avatar" aria-hidden="true">{{ item.recipient_name|slice:":1" }}</span>
+            <div class="client-info">
+              <a class="client-link" href="{{ item.get_absolute_url }}">{{ item.recipient_name }}</a>
+              {% if item.recipient_address %}
+              <div class="client-meta">{{ item.address_lines|join:", " }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </td>
+        <td>
+          {% if item.reference %}
+          <span class="pill">{{ item.reference }}</span>
+          {% else %}
+          <span style="color:var(--muted)">&mdash;</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="pill mint">{{ item.cost_items.all|length }} cost{{ item.cost_items.all|length|pluralize }}</span>
+          {% if item.materials.all|length %}
+          <span class="pill">{{ item.materials.all|length }} mat.</span>
+          {% endif %}
+        </td>
+        <td class="num amount-cell tabular">&#8377;{{ item.total|inr }}</td>
+        <td class="num">
+          <div class="row-actions">
+            <a class="icon-btn" href="{{ item.get_absolute_url }}" title="Preview PDF" aria-label="Preview PDF">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>
+            <a class="icon-btn" href="{% url 'quotation_update' item.pk %}" title="Edit" aria-label="Edit quotation">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </a>
+            <a class="icon-btn" href="{% url 'quotation_pdf' item.pk %}?download=1" title="Download PDF" aria-label="Download PDF">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </a>
+            <form method="post" action="{% url 'quotation_duplicate' item.pk %}">
+              {% csrf_token %}
+              <button class="icon-btn" type="submit" title="Duplicate" aria-label="Duplicate quotation">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </form>
+            <a class="icon-btn danger" href="{% url 'quotation_delete' item.pk %}" title="Delete" aria-label="Delete quotation">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="mobile-cards">
+  {% for item in quotations %}
+  <div class="q-mobile-card">
+    <div class="q-mobile-head">
+      <div class="q-mobile-client">
+        <a class="client-link" href="{{ item.get_absolute_url }}">{{ item.recipient_name }}</a>
+        <div class="q-mobile-meta">{{ item.date|date:"d M Y" }}{% if item.reference %} &middot; {{ item.reference }}{% endif %}</div>
+      </div>
+      <div class="amount-cell tabular q-mobile-amount">&#8377;{{ item.total|inr }}</div>
+    </div>
+    {% if item.recipient_address %}
+    <div class="q-mobile-addr">{{ item.address_lines|join:", " }}</div>
+    {% endif %}
+    <div class="mobile-card-actions">
+      <a class="btn sm" href="{{ item.get_absolute_url }}">Preview</a>
+      <a class="btn sm secondary" href="{% url 'quotation_update' item.pk %}">Edit</a>
+      <a class="btn sm secondary" href="{% url 'quotation_pdf' item.pk %}?download=1">PDF</a>
+      <form method="post" action="{% url 'quotation_duplicate' item.pk %}">
+        {% csrf_token %}
+        <button class="btn sm secondary" type="submit">Duplicate</button>
+      </form>
+      <a class="btn sm danger-outline" href="{% url 'quotation_delete' item.pk %}">Delete</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state">
+  <div class="empty-icon" aria-hidden="true">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+  </div>
+  {% if q %}
+  <h3>No quotations match &ldquo;{{ q }}&rdquo;</h3>
+  <p>Try searching by a different client name, address keyword, or reference number.</p>
+  <a class="btn secondary" href="{% url 'quotation_list' %}">Clear search</a>
+  {% else %}
+  <h3>No quotations yet</h3>
+  <p>Create your first business quotation to generate a branded slate-navy letterhead PDF.</p>
+  <a class="btn" href="{% url 'quotation_create' %}">+ Create your first quotation</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
